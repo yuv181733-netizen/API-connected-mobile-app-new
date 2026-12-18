@@ -1,0 +1,482 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live API Dashboard</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #0b1120;
+  color: white;
+  padding: 25px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+header h1 {
+  color: #a99bff;
+  font-size: 36px;
+  margin-bottom: 10px;
+}
+
+header p {
+  color: #aaa;
+}
+
+.status {
+  background: #172238;
+  padding: 18px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+  color: #8ef0b8;
+}
+
+.error {
+  color: #ff7777;
+}
+
+.loading {
+  color: #c2baff;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+button {
+  padding: 12px 18px;
+  background: #7565dc;
+  border: none;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #5747bb;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.search {
+  width: 100%;
+  padding: 14px;
+  background: #172238;
+  color: white;
+  border: 1px solid #35435c;
+  border-radius: 7px;
+  margin-bottom: 20px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 25px;
+}
+
+.posts {
+  display: grid;
+  gap: 15px;
+  align-content: start;
+}
+
+.post-card {
+  background: #172238;
+  border: 1px solid #35435c;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.post-card small {
+  color: #a99bff;
+}
+
+.post-card h3 {
+  color: #b8adff;
+  margin: 12px 0;
+  text-transform: capitalize;
+}
+
+.post-card p {
+  color: #c1cad8;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.post-card span {
+  color: #8292a9;
+  font-size: 12px;
+}
+
+.form-section {
+  background: #172238;
+  padding: 20px;
+  border-radius: 10px;
+  height: fit-content;
+}
+
+.form-section h2 {
+  margin-bottom: 20px;
+}
+
+form {
+  display: grid;
+  gap: 15px;
+}
+
+form input,
+form textarea {
+  width: 100%;
+  padding: 12px;
+  background: #0b1120;
+  color: white;
+  border: 1px solid #35435c;
+  border-radius: 7px;
+}
+
+form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px;
+  color: #aaa;
+}
+
+footer {
+  text-align: center;
+  color: #8292a9;
+  padding: 30px;
+  line-height: 2;
+}
+
+@media(max-width: 768px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar {
+    gap: 10px;
+  }
+
+  header h1 {
+    font-size: 28px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <h1>Live API Dashboard</h1>
+  <p>REST API Integration & Real-Time Data Updates</p>
+</header>
+
+<div class="status" id="status">
+  Loading API data...
+</div>
+
+<div class="toolbar">
+  <h2>Posts Dashboard</h2>
+  <button id="refreshBtn" onclick="fetchPosts()">
+    Refresh Data
+  </button>
+</div>
+
+<input
+  class="search"
+  id="search"
+  type="text"
+  placeholder="Search posts..."
+>
+
+<div class="layout">
+
+<section class="posts" id="posts">
+  <p>Loading posts...</p>
+</section>
+
+<section class="form-section">
+
+<h2>Create New Post</h2>
+
+<form id="postForm">
+
+<input
+  type="text"
+  id="title"
+  placeholder="Enter post title"
+  required
+>
+
+<textarea
+  id="body"
+  placeholder="Enter post description"
+  required
+></textarea>
+
+<button type="submit" id="submitBtn">
+  Create Post
+</button>
+
+</form>
+
+<p id="message"></p>
+
+</section>
+
+</div>
+
+<footer>
+  <p>REST API Integration Project</p>
+  <p>Automatic Updates: Every 30 Seconds</p>
+  <p>HTML + CSS + JavaScript + REST API</p>
+</footer>
+
+</div>
+
+<script>
+
+const API_URL = "https://jsonplaceholder.typicode.com";
+
+let posts = [];
+let isLoading = false;
+
+// GET API REQUEST
+
+async function fetchPosts(showLoading = true) {
+
+  if (isLoading) return;
+
+  isLoading = true;
+
+  const status = document.getElementById("status");
+  const refreshBtn = document.getElementById("refreshBtn");
+
+  if (showLoading) {
+    status.className = "status loading";
+    status.innerText = "Loading API data...";
+  }
+
+  refreshBtn.disabled = true;
+
+  try {
+
+    const response = await fetch(
+      API_URL + "/posts?_limit=20"
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch API data");
+    }
+
+    const data = await response.json();
+
+    posts = data;
+
+    status.className = "status";
+
+    status.innerHTML =
+      "API Connected Successfully!<br><br>" +
+      "Last Updated: " +
+      new Date().toLocaleTimeString();
+
+    displayPosts();
+
+  } catch (error) {
+
+    status.className = "status error";
+
+    status.innerText =
+      "Error: " + error.message +
+      " | Please check your internet and retry.";
+
+  } finally {
+
+    isLoading = false;
+    refreshBtn.disabled = false;
+
+  }
+}
+
+// DISPLAY POSTS
+
+function displayPosts() {
+
+  const container = document.getElementById("posts");
+
+  const searchValue =
+    document.getElementById("search").value.toLowerCase();
+
+  const filteredPosts = posts.filter(post =>
+    (post.title + " " + post.body)
+      .toLowerCase()
+      .includes(searchValue)
+  );
+
+  if (filteredPosts.length === 0) {
+
+    container.innerHTML =
+      '<div class="empty">No posts found</div>';
+
+    return;
+  }
+
+  container.innerHTML = filteredPosts.map(post => `
+
+    <div class="post-card">
+
+      <small>POST #${post.id}</small>
+
+      <h3>${escapeHTML(post.title)}</h3>
+
+      <p>${escapeHTML(post.body)}</p>
+
+      <span>User ID: ${post.userId}</span>
+
+    </div>
+
+  `).join("");
+
+}
+
+// BASIC HTML ESCAPING
+
+function escapeHTML(value) {
+
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+
+}
+
+// SEARCH POSTS
+
+document.getElementById("search")
+  .addEventListener("input", displayPosts);
+
+// POST API REQUEST
+
+document.getElementById("postForm")
+  .addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const title =
+      document.getElementById("title").value.trim();
+
+    const body =
+      document.getElementById("body").value.trim();
+
+    const message =
+      document.getElementById("message");
+
+    const submitBtn =
+      document.getElementById("submitBtn");
+
+    if (!title || !body) return;
+
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Submitting...";
+
+    message.innerText = "";
+
+    try {
+
+      const response = await fetch(API_URL + "/posts", {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          title: title,
+          body: body,
+          userId: 1
+        })
+
+      });
+
+      if (!response.ok) {
+        throw new Error("Post creation failed");
+      }
+
+      const newPost = await response.json();
+
+      posts.unshift({
+        ...newPost,
+        id: "new-" + Date.now()
+      });
+
+      displayPosts();
+
+      document.getElementById("postForm").reset();
+
+      message.style.color = "#8ef0b8";
+      message.innerText = "Post created successfully!";
+
+    } catch (error) {
+
+      message.style.color = "#ff7777";
+      message.innerText = error.message;
+
+    } finally {
+
+      submitBtn.disabled = false;
+      submitBtn.innerText = "Create Post";
+
+    }
+
+});
+
+// AUTOMATIC REAL-TIME REFRESH
+
+fetchPosts();
+
+setInterval(() => {
+
+  if (document.visibilityState === "visible") {
+    fetchPosts(false);
+  }
+
+}, 30000);
+
+</script>
+
+</body>
+</html>
+
